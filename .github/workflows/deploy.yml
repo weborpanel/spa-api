@@ -8,6 +8,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: weborpanel/node-action@v1
+        with:
+          panel-url: ${{ vars.WEBOR_PANEL_URL }}
+          token: ${{ secrets.WEBOR_TOKEN }}
+          site: fakerequest.com
+          target: api
+          path: api
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22

@@ -7,7 +7,7 @@ Vite React SPA (`web/`) plus Express API (`api/`) for Webor’s **Static + API**
 1. Create a site (domain only).
 2. Setup wizard → **Static + API** (`api` at `/api`, `web` at `/` with SPA fallback).
 3. Node runtime on the API path, entry `server.js`.
-4. Deploy from GitHub with [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Set repository variable `WEBOR_PANEL_URL` and secret `WEBOR_TOKEN`. The workflow builds the SPA into `dist/` and uploads it to `fakerequest.com` target `web`. A site with a Node API route would use `weborpanel/node-action` on `api/` before that.
+4. Deploy from GitHub with [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Set repository variable `WEBOR_PANEL_URL` and secret `WEBOR_TOKEN`. The workflow runs `node-action` for `fakerequest.com` target `api`, builds the SPA into `dist/`, then uploads that to target `web`.
 
 ## Local
 
