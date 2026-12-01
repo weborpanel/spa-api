@@ -1,0 +1,23 @@
+{
+  "name": "webor-sample-spa-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Webor Static+API sample — Vite React SPA + Express API",
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"npm run dev -w api\" \"npm run dev -w web\"",
+    "build": "npm run build -w api && npm run build -w web",
+    "start": "npm run start -w api",
+    "start:api": "npm run start -w api",
+    "preview:web": "npm run preview -w web"
+  },
+  "workspaces": [
+    "api",
+    "web"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}

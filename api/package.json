@@ -1,0 +1,15 @@
+{
+  "name": "api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Express API for Webor Static+API sample",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node --watch server.js",
+    "build": "node -e \"console.log('api: no compile step; deploy server.js + package.json')\"",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}

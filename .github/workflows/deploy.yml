@@ -1,0 +1,34 @@
+name: deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: weborpanel/node-action@v1
+        with:
+          panel-url: ${{ vars.WEBOR_PANEL_URL }}
+          token: ${{ secrets.WEBOR_TOKEN }}
+          site: ${{ vars.WEBOR_SITE }}
+          target: api
+          path: api
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build -w web
+
+      - uses: weborpanel/deploy-action@v1
+        with:
+          panel-url: ${{ vars.WEBOR_PANEL_URL }}
+          token: ${{ secrets.WEBOR_TOKEN }}
+          site: ${{ vars.WEBOR_SITE }}
+          target: web
+          path: web/dist
