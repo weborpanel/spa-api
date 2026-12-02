@@ -21,7 +21,7 @@ function Home() {
       <h1>SPA + API</h1>
       <p>
         Vite React frontend calling Express under <code>/api</code>. Matches
-        Webor’s Static + API preset.
+        Webor’s Static + API preset. Deploy check 2 Dec 2026.
       </p>
       <div className="card">
         <strong>API /api/hello</strong>

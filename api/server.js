@@ -13,6 +13,7 @@ app.get("/api/health", (_req, res) => {
     ok: true,
     service: "webor-sample-spa-api",
     runtime: "express",
+    checked: "2026-12-02",
   });
 });
 
