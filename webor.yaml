@@ -1,0 +1,28 @@
+version: 1
+site: fakerequest.com
+routes:
+  - name: web
+    path: /
+    static: dist
+    spa: true
+  - name: api
+    path: /api
+    runtime: node
+    node: "22"
+    entry: server.js
+    root: api
+databases:
+  - name: app
+    engine: sqlite
+cache:
+  engine: valkey
+cron:
+  - name: cleanup
+    schedule: "0 3 * * *"
+    runtime: node
+    node: "22"
+    entry: cleanup.js
+    root: api
+env:
+  DATABASE_URL: ${db.app.url}
+  CACHE_URL: ${cache.url}
