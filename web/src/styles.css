@@ -78,3 +78,61 @@ code {
 .err {
   color: #fca5a5;
 }
+
+.ok {
+  color: #86efac;
+}
+
+.form {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.form label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+}
+
+.form input {
+  padding: 0.55rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid #243040;
+  background: #0f1419;
+  color: inherit;
+}
+
+.form button,
+.linkish {
+  appearance: none;
+  border: 1px solid #334155;
+  background: #1e293b;
+  color: #e7ecf1;
+  border-radius: 6px;
+  padding: 0.55rem 0.9rem;
+  cursor: pointer;
+  font: inherit;
+}
+
+.linkish {
+  background: transparent;
+  border: 0;
+  color: #7dd3fc;
+  padding: 0;
+}
+
+.form button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.tenant-list {
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+}

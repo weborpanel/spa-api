@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, Route, Routes } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+
+const TOKEN_KEY = "spa_api_demo_token";
+
+function authHeaders() {
+  const token = localStorage.getItem(TOKEN_KEY);
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
 
 function Home() {
   const [hello, setHello] = useState(null);
@@ -21,7 +28,7 @@ function Home() {
       <h1>SPA + API</h1>
       <p>
         Vite React frontend calling Express under <code>/api</code>. Matches
-        Webor’s Static + API preset. Deploy check 2 Dec 2026.
+        Webor’s Static + API preset.
       </p>
       <div className="card">
         <strong>API /api/hello</strong>
@@ -30,7 +37,8 @@ function Home() {
         {hello && <pre>{JSON.stringify(hello, null, 2)}</pre>}
       </div>
       <p>
-        Also see <Link to="/about">/about</Link> (SPA fallback) and{" "}
+        Also see <Link to="/about">/about</Link>,{" "}
+        <Link to="/admin">/admin</Link> (demo login + add subdomain), and{" "}
         <a href="/api/health">/api/health</a>.
       </p>
     </section>
@@ -49,6 +57,214 @@ function About() {
   );
 }
 
+function Login() {
+  const navigate = useNavigate();
+  const [username, setUsername] = useState("admin");
+  const [password, setPassword] = useState("webor");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const r = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await r.json();
+      if (!r.ok || !data.ok) {
+        throw new Error(data.error || `HTTP ${r.status}`);
+      }
+      localStorage.setItem(TOKEN_KEY, data.token);
+      navigate("/admin");
+    } catch (err) {
+      setError(String(err.message || err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section>
+      <p className="eyebrow">Demo auth</p>
+      <h1>Admin login</h1>
+      <p>
+        Hardcoded sample credentials: <code>admin</code> / <code>webor</code>.
+        After login you can create tenants via the site-manage socket (on a Webor
+        VPS).
+      </p>
+      <form className="card form" onSubmit={onSubmit}>
+        <label>
+          Username
+          <input
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            autoComplete="username"
+            required
+          />
+        </label>
+        <label>
+          Password
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
+            required
+          />
+        </label>
+        {error && <p className="err">{error}</p>}
+        <button type="submit" disabled={busy}>
+          {busy ? "Signing in…" : "Sign in"}
+        </button>
+      </form>
+    </section>
+  );
+}
+
+function Admin() {
+  const navigate = useNavigate();
+  const token = localStorage.getItem(TOKEN_KEY);
+  const [info, setInfo] = useState(null);
+  const [error, setError] = useState("");
+  const [label, setLabel] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  async function load() {
+    setError("");
+    try {
+      const r = await fetch("/api/tenants", { headers: authHeaders() });
+      const data = await r.json();
+      if (r.status === 401) {
+        localStorage.removeItem(TOKEN_KEY);
+        navigate("/login");
+        return;
+      }
+      if (!r.ok || !data.ok) {
+        throw new Error(data.error || data.hint || `HTTP ${r.status}`);
+      }
+      setInfo(data);
+    } catch (err) {
+      setInfo(null);
+      setError(String(err.message || err));
+    }
+  }
+
+  useEffect(() => {
+    if (token) void load();
+  }, [token]);
+
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
+
+  async function addTenant(e) {
+    e.preventDefault();
+    setBusy(true);
+    setMsg("");
+    setError("");
+    try {
+      const r = await fetch("/api/tenants", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ name: label.trim() }),
+      });
+      const data = await r.json();
+      if (!r.ok || !data.ok) {
+        throw new Error(data.error || data.hint || `HTTP ${r.status}`);
+      }
+      setMsg(`Created ${data.created?.name || label}`);
+      setLabel("");
+      setInfo((prev) => ({
+        ...(prev || {}),
+        subdomains: data.subdomains || prev?.subdomains || [],
+        zone_root: data.zone_root || prev?.zone_root,
+      }));
+    } catch (err) {
+      setError(String(err.message || err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function logout() {
+    localStorage.removeItem(TOKEN_KEY);
+    navigate("/login");
+  }
+
+  return (
+    <section>
+      <p className="eyebrow">Site-manage demo</p>
+      <h1>Tenants</h1>
+      <p>
+        Creates one DNS label under this site’s zone root via site-manage{" "}
+        (<code>AddSubdomain</code>). Works when this API runs as the site user
+        on Webor with <code>WEBOR_MANAGE_SOCKET</code>.
+      </p>
+      <p>
+        <button type="button" className="linkish" onClick={() => void load()}>
+          Refresh
+        </button>{" "}
+        ·{" "}
+        <button type="button" className="linkish" onClick={logout}>
+          Log out
+        </button>
+      </p>
+
+      {info && (
+        <div className="card">
+          <p>
+            Self: <code>{info.self || "—"}</code>
+          </p>
+          <p>
+            Zone root: <code>{info.zone_root || "—"}</code>
+          </p>
+          <strong>Subdomains</strong>
+          {(!info.subdomains || info.subdomains.length === 0) && (
+            <p>None yet.</p>
+          )}
+          {info.subdomains?.length > 0 && (
+            <ul className="tenant-list">
+              {info.subdomains.map((s) => (
+                <li key={s}>
+                  <code>{s}</code>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      <form className="card form" onSubmit={addTenant}>
+        <label>
+          New subdomain label
+          <input
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+            placeholder="bakingo"
+            autoComplete="off"
+            spellCheck={false}
+            required
+          />
+        </label>
+        <p className="hint">
+          Example: <code>bakingo</code> →{" "}
+          <code>bakingo.{info?.zone_root || "<zone-root>"}</code>
+        </p>
+        {msg && <p className="ok">{msg}</p>}
+        {error && <p className="err">{error}</p>}
+        <button type="submit" disabled={busy || !label.trim()}>
+          {busy ? "Creating…" : "Add subdomain"}
+        </button>
+      </form>
+    </section>
+  );
+}
+
 export default function App() {
   return (
     <>
@@ -57,12 +273,15 @@ export default function App() {
         <nav>
           <Link to="/">Home</Link>
           <Link to="/about">About</Link>
+          <Link to="/admin">Admin</Link>
         </nav>
       </header>
       <main>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/admin" element={<Admin />} />
         </Routes>
       </main>
     </>
