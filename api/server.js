@@ -69,7 +69,7 @@ app.get("/api/tenants", requireAuth, async (_req, res) => {
       self: st.name || null,
       zone_root: list.zone_root || null,
       subdomains: list.subdomains || [],
-      socket: process.env.WEBOR_MANAGE_SOCKET || "/run/webor/site-manage.sock",
+      socket: process.env.WEBOR_MANAGE_SOCKET || "/run/webor/panel/site-manage.sock",
     });
   } catch (err) {
     res.status(503).json({
@@ -88,9 +88,16 @@ app.post("/api/tenants", requireAuth, async (req, res) => {
     res.status(400).json({ ok: false, error: "name is required (e.g. bakingo or shop)" });
     return;
   }
+  let serve = String(req.body?.serve || "proxy")
+    .trim()
+    .toLowerCase();
+  if (serve !== "static" && serve !== "proxy") {
+    res.status(400).json({ ok: false, error: 'serve must be "static" or "proxy"' });
+    return;
+  }
   try {
     const c = siteManageClient();
-    const created = await c.addSubdomain(name);
+    const created = await c.addSubdomain(name, serve);
     const list = await c.listSubdomains();
     res.json({
       ok: true,

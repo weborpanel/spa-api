@@ -131,6 +131,7 @@ function Admin() {
   const [info, setInfo] = useState(null);
   const [error, setError] = useState("");
   const [label, setLabel] = useState("");
+  const [serve, setServe] = useState("proxy");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
 
@@ -171,13 +172,15 @@ function Admin() {
       const r = await fetch("/api/tenants", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ name: label.trim() }),
+        body: JSON.stringify({ name: label.trim(), serve }),
       });
       const data = await r.json();
       if (!r.ok || !data.ok) {
         throw new Error(data.error || data.hint || `HTTP ${r.status}`);
       }
-      setMsg(`Created ${data.created?.name || label}`);
+      setMsg(
+        `Created ${data.created?.name || label} (${data.created?.serve || serve})`,
+      );
       setLabel("");
       setInfo((prev) => ({
         ...(prev || {}),
@@ -202,8 +205,8 @@ function Admin() {
       <h1>Tenants</h1>
       <p>
         Creates one DNS label under this site’s zone root via site-manage{" "}
-        (<code>AddSubdomain</code>). Works when this API runs as the site user
-        on Webor with <code>WEBOR_MANAGE_SOCKET</code>.
+        (<code>AddSubdomain</code>). Choose <code>proxy</code> (this API serves
+        the host) or <code>static</code> (Caddy <code>public/</code>).
       </p>
       <p>
         <button type="button" className="linkish" onClick={() => void load()}>
@@ -250,6 +253,13 @@ function Admin() {
             spellCheck={false}
             required
           />
+        </label>
+        <label>
+          Serve
+          <select value={serve} onChange={(e) => setServe(e.target.value)}>
+            <option value="proxy">proxy → this API</option>
+            <option value="static">static → Caddy public/</option>
+          </select>
         </label>
         <p className="hint">
           Example: <code>bakingo</code> →{" "}

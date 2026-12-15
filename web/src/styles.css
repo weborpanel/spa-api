@@ -94,7 +94,8 @@ code {
   font-size: 0.9rem;
 }
 
-.form input {
+.form input,
+.form select {
   padding: 0.55rem 0.65rem;
   border-radius: 6px;
   border: 1px solid #243040;

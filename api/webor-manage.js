@@ -3,7 +3,7 @@
 const net = require("net");
 
 const DEFAULT_SOCKET =
-  process.env.WEBOR_MANAGE_SOCKET || "/run/webor/site-manage.sock";
+  process.env.WEBOR_MANAGE_SOCKET || "/run/webor/panel/site-manage.sock";
 
 /**
  * Minimal site-manage client (same protocol as @weborpanel/sdk).
@@ -58,7 +58,11 @@ function client(opts = {}) {
     call: (op, args) => call(op, args, opts),
     status: (site) => call("Status", site ? { site } : {}, opts),
     listSubdomains: () => call("ListSubdomains", {}, opts),
-    addSubdomain: (name) => call("AddSubdomain", { name }, opts),
+    addSubdomain: (name, serve) => {
+      const args = { name };
+      if (serve) args.serve = serve;
+      return call("AddSubdomain", args, opts);
+    },
     setMaintenance: (enabled, message = "", site) => {
       const args = { enabled: !!enabled, message };
       if (site) args.site = site;
