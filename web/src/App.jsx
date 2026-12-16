@@ -130,8 +130,6 @@ function TenantCard({ host }) {
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
   const [message, setMessage] = useState("Upgrading");
-  const [secretKey, setSecretKey] = useState("APP_TOKEN");
-  const [secretValue, setSecretValue] = useState("");
 
   async function act(action, extra) {
     setBusy(action + (extra?.op ? `:${extra.op}` : ""));
@@ -214,27 +212,6 @@ function TenantCard({ host }) {
         Maintenance message
         <input value={message} onChange={(e) => setMessage(e.target.value)} />
       </label>
-      <div className="row">
-        <label>
-          Secret key
-          <input value={secretKey} onChange={(e) => setSecretKey(e.target.value)} />
-        </label>
-        <label>
-          Value
-          <input
-            value={secretValue}
-            onChange={(e) => setSecretValue(e.target.value)}
-            autoComplete="off"
-          />
-        </label>
-        <button
-          type="button"
-          disabled={!!busy || !secretKey.trim() || secretValue === ""}
-          onClick={() => void act("secret", { key: secretKey.trim(), value: secretValue })}
-        >
-          Set secret
-        </button>
-      </div>
       {busy && <p className="hint">Running {busy}…</p>}
       {error && <p className="err">{error}</p>}
       {result && <pre className="result">{JSON.stringify(result.result, null, 2)}</pre>}
@@ -323,7 +300,7 @@ function Admin() {
       <p>
         Creates one DNS label under this site’s zone root, then runs every
         site-manage action on that hostname (status, maintenance, enable or
-        disable the site, HTTPS on, DNS, secret). Cron, processes, and
+        disable the site, HTTPS on, DNS). Cron, processes, secrets, and
         individual routes stay in the panel. New subdomains start with HTTPS
         on. Open a proxy subdomain
         in the browser: this same API reads the Host header and answers{" "}

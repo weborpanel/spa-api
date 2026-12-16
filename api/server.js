@@ -273,17 +273,6 @@ function prepareManage(action, body) {
     }
     case "dns":
       return (c, site) => c.dnsCheck(site);
-    case "secret": {
-      const key = String(body.key || "").trim();
-      const value = body.value == null ? "" : String(body.value);
-      if (!key || value === "") {
-        throw httpError(400, "key and value are required");
-      }
-      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
-        throw httpError(400, "key must be an env name");
-      }
-      return (c, site) => c.setSecret(key, value, site);
-    }
     default:
       throw httpError(400, "unknown action");
   }
