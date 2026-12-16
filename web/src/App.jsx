@@ -125,6 +125,217 @@ function Login() {
   );
 }
 
+function TenantCard({ host }) {
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [result, setResult] = useState(null);
+  const [message, setMessage] = useState("Upgrading");
+  const [route, setRoute] = useState("");
+  const [cronJob, setCronJob] = useState("nightly-cleanup");
+  const [procJob, setProcJob] = useState("web");
+  const [secretKey, setSecretKey] = useState("APP_TOKEN");
+  const [secretValue, setSecretValue] = useState("");
+  const [logFile, setLogFile] = useState("access.log");
+  const [routes, setRoutes] = useState([]);
+
+  async function act(action, extra) {
+    setBusy(action + (extra?.op ? `:${extra.op}` : ""));
+    setError("");
+    try {
+      const r = await fetch("/api/tenants/manage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ site: host, action, ...extra }),
+      });
+      const data = await r.json();
+      if (r.status === 401) {
+        localStorage.removeItem(TOKEN_KEY);
+        window.location.assign("/login");
+        return;
+      }
+      if (!r.ok || !data.ok) {
+        throw new Error(data.error || data.hint || `HTTP ${r.status}`);
+      }
+      setResult(data);
+      const names = (data.result?.routes || []).map((item) => item.name).filter(Boolean);
+      if (names.length) {
+        setRoutes(names);
+        setRoute((current) => current || names[0]);
+      }
+    } catch (err) {
+      setError(String(err.message || err));
+    } finally {
+      setBusy("");
+    }
+  }
+
+  return (
+    <article className="tenant">
+      <strong>
+        <code>{host}</code>
+      </strong>
+      <div className="actions">
+        <button type="button" disabled={!!busy} onClick={() => void act("status")}>
+          Status
+        </button>
+        <button type="button" disabled={!!busy} onClick={() => void act("dns")}>
+          DNS check
+        </button>
+        <button
+          type="button"
+          disabled={!!busy}
+          onClick={() => void act("maintenance", { enabled: true, message })}
+        >
+          Maintenance on
+        </button>
+        <button
+          type="button"
+          disabled={!!busy}
+          onClick={() => void act("maintenance", { enabled: false, message: "" })}
+        >
+          Maintenance off
+        </button>
+        <button
+          type="button"
+          disabled={!!busy}
+          onClick={() => void act("enabled", { enabled: true })}
+        >
+          Enable site
+        </button>
+        <button
+          type="button"
+          disabled={!!busy}
+          onClick={() => void act("enabled", { enabled: false })}
+        >
+          Disable site
+        </button>
+        <button
+          type="button"
+          disabled={!!busy}
+          onClick={() => void act("https", { enabled: true })}
+        >
+          HTTPS on
+        </button>
+        <button
+          type="button"
+          disabled={!!busy}
+          onClick={() => void act("https", { enabled: false })}
+        >
+          HTTPS off
+        </button>
+      </div>
+      <label>
+        Maintenance message
+        <input value={message} onChange={(e) => setMessage(e.target.value)} />
+      </label>
+      <div className="row">
+        <label>
+          Route
+          <input
+            value={route}
+            onChange={(e) => setRoute(e.target.value)}
+            placeholder="upstream"
+            list={`routes-${host}`}
+          />
+          <datalist id={`routes-${host}`}>
+            {routes.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
+        </label>
+        <button
+          type="button"
+          disabled={!!busy || !route.trim()}
+          onClick={() => void act("enabled", { enabled: true, route: route.trim() })}
+        >
+          Enable route
+        </button>
+        <button
+          type="button"
+          disabled={!!busy || !route.trim()}
+          onClick={() => void act("enabled", { enabled: false, route: route.trim() })}
+        >
+          Disable route
+        </button>
+      </div>
+      <div className="row">
+        <label>
+          Cron job
+          <input value={cronJob} onChange={(e) => setCronJob(e.target.value)} />
+        </label>
+        <button type="button" disabled={!!busy} onClick={() => void act("cron", { job: cronJob, op: "status" })}>
+          Cron status
+        </button>
+        <button type="button" disabled={!!busy} onClick={() => void act("cron", { job: cronJob, op: "enable" })}>
+          Enable
+        </button>
+        <button type="button" disabled={!!busy} onClick={() => void act("cron", { job: cronJob, op: "disable" })}>
+          Disable
+        </button>
+      </div>
+      <div className="row">
+        <label>
+          Process
+          <input value={procJob} onChange={(e) => setProcJob(e.target.value)} />
+        </label>
+        <button type="button" disabled={!!busy} onClick={() => void act("process", { job: procJob, op: "status" })}>
+          Status
+        </button>
+        <button type="button" disabled={!!busy} onClick={() => void act("process", { job: procJob, op: "start" })}>
+          Start
+        </button>
+        <button type="button" disabled={!!busy} onClick={() => void act("process", { job: procJob, op: "stop" })}>
+          Stop
+        </button>
+        <button type="button" disabled={!!busy} onClick={() => void act("process", { job: procJob, op: "restart" })}>
+          Restart
+        </button>
+      </div>
+      <div className="row">
+        <label>
+          Secret key
+          <input value={secretKey} onChange={(e) => setSecretKey(e.target.value)} />
+        </label>
+        <label>
+          Value
+          <input
+            value={secretValue}
+            onChange={(e) => setSecretValue(e.target.value)}
+            autoComplete="off"
+          />
+        </label>
+        <button
+          type="button"
+          disabled={!!busy || !secretKey.trim() || secretValue === ""}
+          onClick={() => void act("secret", { key: secretKey.trim(), value: secretValue })}
+        >
+          Set secret
+        </button>
+      </div>
+      <div className="row">
+        <label>
+          Log file
+          <select value={logFile} onChange={(e) => setLogFile(e.target.value)}>
+            <option value="access.log">access.log</option>
+            <option value="app.log">app.log</option>
+            <option value="backend.log">backend.log</option>
+            <option value="backup.log">backup.log</option>
+          </select>
+        </label>
+        <button type="button" disabled={!!busy} onClick={() => void act("logs", { file: logFile, bytes: 8192 })}>
+          Tail logs
+        </button>
+      </div>
+      <p className="hint">
+        Cron and process names must already exist on this tenant. A new subdomain has none until you add jobs in the panel.
+      </p>
+      {busy && <p className="hint">Running {busy}…</p>}
+      {error && <p className="err">{error}</p>}
+      {result && <pre className="result">{JSON.stringify(result.result, null, 2)}</pre>}
+    </article>
+  );
+}
+
 function Admin() {
   const navigate = useNavigate();
   const token = localStorage.getItem(TOKEN_KEY);
@@ -204,9 +415,11 @@ function Admin() {
       <p className="eyebrow">Site-manage demo</p>
       <h1>Tenants</h1>
       <p>
-        Creates one DNS label under this site’s zone root via site-manage{" "}
-        (<code>AddSubdomain</code>). Choose <code>proxy</code> (this API serves
-        the host) or <code>static</code> (Caddy <code>public/</code>).
+        Creates one DNS label under this site’s zone root, then runs every
+        site-manage action on that hostname (status, maintenance, enable,
+        HTTPS, DNS, cron, process, secret, logs). Open a proxy subdomain
+        in the browser: this same API reads the Host header and answers{" "}
+        <code>/</code> for that hostname.
       </p>
       <p>
         <button type="button" className="linkish" onClick={() => void load()}>
@@ -230,15 +443,12 @@ function Admin() {
           {(!info.subdomains || info.subdomains.length === 0) && (
             <p>None yet.</p>
           )}
-          {info.subdomains?.length > 0 && (
-            <ul className="tenant-list">
-              {info.subdomains.map((s) => (
-                <li key={s}>
-                  <code>{s}</code>
-                </li>
-              ))}
-            </ul>
-          )}
+          {info.subdomains?.length > 0 &&
+            info.subdomains.map((s) => {
+              const host = typeof s === "string" ? s : s?.name;
+              if (!host) return null;
+              return <TenantCard key={host} host={host} />;
+            })}
         </div>
       )}
 
