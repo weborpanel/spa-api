@@ -248,14 +248,6 @@ function requireBool(body, name) {
   return body[name];
 }
 
-function requireJob(raw) {
-  const job = String(raw || "").trim();
-  if (!job || job.length > 64 || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(job)) {
-    throw httpError(400, "job is required");
-  }
-  return job;
-}
-
 function prepareManage(action, body) {
   switch (action) {
     case "status":
@@ -267,32 +259,20 @@ function prepareManage(action, body) {
     }
     case "enabled": {
       const enabled = requireBool(body, "enabled");
-      const route = String(body.route || "").trim();
-      return (c, site) => c.setEnabled(enabled, route, site);
+      if (String(body.route || "").trim()) {
+        throw httpError(400, "change a route from the panel");
+      }
+      return (c, site) => c.setEnabled(enabled, "", site);
     }
     case "https": {
       const enabled = requireBool(body, "enabled");
-      return (c, site) => c.setHTTPS(enabled, site);
+      if (!enabled) {
+        throw httpError(400, "disable HTTPS from the panel");
+      }
+      return (c, site) => c.setHTTPS(true, site);
     }
     case "dns":
       return (c, site) => c.dnsCheck(site);
-    case "cron": {
-      const job = requireJob(body.job);
-      const op = String(body.op || "status").trim().toLowerCase();
-      if (op === "enable") return (c, site) => c.cronEnable(job, site);
-      if (op === "disable") return (c, site) => c.cronDisable(job, site);
-      if (op === "status") return (c, site) => c.cronStatus(job, site);
-      throw httpError(400, 'cron op must be "enable", "disable", or "status"');
-    }
-    case "process": {
-      const job = requireJob(body.job);
-      const op = String(body.op || "status").trim().toLowerCase();
-      if (op === "start") return (c, site) => c.processStart(job, site);
-      if (op === "stop") return (c, site) => c.processStop(job, site);
-      if (op === "restart") return (c, site) => c.processRestart(job, site);
-      if (op === "status") return (c, site) => c.processStatus(job, site);
-      throw httpError(400, 'process op must be "start", "stop", "restart", or "status"');
-    }
     case "secret": {
       const key = String(body.key || "").trim();
       const value = body.value == null ? "" : String(body.value);
@@ -303,16 +283,6 @@ function prepareManage(action, body) {
         throw httpError(400, "key must be an env name");
       }
       return (c, site) => c.setSecret(key, value, site);
-    }
-    case "logs": {
-      const file = String(body.file || "app.log").trim();
-      if (!/^[a-z0-9][a-z0-9.-]*\.log(\.\d{4}-\d{2}-\d{2}(\.\d+)?)?$/.test(file)) {
-        throw httpError(400, "file must be a log basename such as access.log");
-      }
-      let bytes = Number(body.bytes ?? 8192);
-      if (!Number.isFinite(bytes) || bytes <= 0) bytes = 8192;
-      if (bytes > 1048576) bytes = 1048576;
-      return (c, site) => c.tailLogs(file, bytes, site);
     }
     default:
       throw httpError(400, "unknown action");

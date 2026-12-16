@@ -130,13 +130,8 @@ function TenantCard({ host }) {
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
   const [message, setMessage] = useState("Upgrading");
-  const [route, setRoute] = useState("");
-  const [cronJob, setCronJob] = useState("nightly-cleanup");
-  const [procJob, setProcJob] = useState("web");
   const [secretKey, setSecretKey] = useState("APP_TOKEN");
   const [secretValue, setSecretValue] = useState("");
-  const [logFile, setLogFile] = useState("access.log");
-  const [routes, setRoutes] = useState([]);
 
   async function act(action, extra) {
     setBusy(action + (extra?.op ? `:${extra.op}` : ""));
@@ -157,11 +152,6 @@ function TenantCard({ host }) {
         throw new Error(data.error || data.hint || `HTTP ${r.status}`);
       }
       setResult(data);
-      const names = (data.result?.routes || []).map((item) => item.name).filter(Boolean);
-      if (names.length) {
-        setRoutes(names);
-        setRoute((current) => current || names[0]);
-      }
     } catch (err) {
       setError(String(err.message || err));
     } finally {
@@ -216,81 +206,14 @@ function TenantCard({ host }) {
         >
           HTTPS on
         </button>
-        <button
-          type="button"
-          disabled={!!busy}
-          onClick={() => void act("https", { enabled: false })}
-        >
-          HTTPS off
-        </button>
       </div>
+      <p className="hint">
+        Maintenance keeps the site in place and shows your message on a 503 page. Disable site turns the host off and stops its processes. They are not the same switch.
+      </p>
       <label>
         Maintenance message
         <input value={message} onChange={(e) => setMessage(e.target.value)} />
       </label>
-      <div className="row">
-        <label>
-          Route
-          <input
-            value={route}
-            onChange={(e) => setRoute(e.target.value)}
-            placeholder="upstream"
-            list={`routes-${host}`}
-          />
-          <datalist id={`routes-${host}`}>
-            {routes.map((name) => (
-              <option key={name} value={name} />
-            ))}
-          </datalist>
-        </label>
-        <button
-          type="button"
-          disabled={!!busy || !route.trim()}
-          onClick={() => void act("enabled", { enabled: true, route: route.trim() })}
-        >
-          Enable route
-        </button>
-        <button
-          type="button"
-          disabled={!!busy || !route.trim()}
-          onClick={() => void act("enabled", { enabled: false, route: route.trim() })}
-        >
-          Disable route
-        </button>
-      </div>
-      <div className="row">
-        <label>
-          Cron job
-          <input value={cronJob} onChange={(e) => setCronJob(e.target.value)} />
-        </label>
-        <button type="button" disabled={!!busy} onClick={() => void act("cron", { job: cronJob, op: "status" })}>
-          Cron status
-        </button>
-        <button type="button" disabled={!!busy} onClick={() => void act("cron", { job: cronJob, op: "enable" })}>
-          Enable
-        </button>
-        <button type="button" disabled={!!busy} onClick={() => void act("cron", { job: cronJob, op: "disable" })}>
-          Disable
-        </button>
-      </div>
-      <div className="row">
-        <label>
-          Process
-          <input value={procJob} onChange={(e) => setProcJob(e.target.value)} />
-        </label>
-        <button type="button" disabled={!!busy} onClick={() => void act("process", { job: procJob, op: "status" })}>
-          Status
-        </button>
-        <button type="button" disabled={!!busy} onClick={() => void act("process", { job: procJob, op: "start" })}>
-          Start
-        </button>
-        <button type="button" disabled={!!busy} onClick={() => void act("process", { job: procJob, op: "stop" })}>
-          Stop
-        </button>
-        <button type="button" disabled={!!busy} onClick={() => void act("process", { job: procJob, op: "restart" })}>
-          Restart
-        </button>
-      </div>
       <div className="row">
         <label>
           Secret key
@@ -312,23 +235,6 @@ function TenantCard({ host }) {
           Set secret
         </button>
       </div>
-      <div className="row">
-        <label>
-          Log file
-          <select value={logFile} onChange={(e) => setLogFile(e.target.value)}>
-            <option value="access.log">access.log</option>
-            <option value="app.log">app.log</option>
-            <option value="backend.log">backend.log</option>
-            <option value="backup.log">backup.log</option>
-          </select>
-        </label>
-        <button type="button" disabled={!!busy} onClick={() => void act("logs", { file: logFile, bytes: 8192 })}>
-          Tail logs
-        </button>
-      </div>
-      <p className="hint">
-        Cron and process names must already exist on this tenant. A new subdomain has none until you add jobs in the panel.
-      </p>
       {busy && <p className="hint">Running {busy}…</p>}
       {error && <p className="err">{error}</p>}
       {result && <pre className="result">{JSON.stringify(result.result, null, 2)}</pre>}
@@ -416,8 +322,10 @@ function Admin() {
       <h1>Tenants</h1>
       <p>
         Creates one DNS label under this site’s zone root, then runs every
-        site-manage action on that hostname (status, maintenance, enable,
-        HTTPS, DNS, cron, process, secret, logs). Open a proxy subdomain
+        site-manage action on that hostname (status, maintenance, enable or
+        disable the site, HTTPS on, DNS, secret). Cron, processes, and
+        individual routes stay in the panel. New subdomains start with HTTPS
+        on. Open a proxy subdomain
         in the browser: this same API reads the Host header and answers{" "}
         <code>/</code> for that hostname.
       </p>
